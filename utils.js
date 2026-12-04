@@ -15,10 +15,22 @@
 exports.getAttrs = function (str, start, options) {
   // not tab, line feed, form feed, space, solidus, greater than sign, quotation mark, apostrophe and equals sign
   const allowedKeyChars = /[^\t\n\f />"'=]/;
-  const pairSeparator = ' ';
-  const keySeparator = '=';
-  const classChar = '.';
-  const idChar = '#';
+  const pairSeparator = ' '; // e.g. ' ', ',' or ';', even '_', but not '/'
+  const keySeparator = '='; // '=' or ':'
+  const classChar = '.'; // there really is no alternative to '.'
+  const idChar = '#'; // there really is no alternative to '#'
+  const langChar = ':'; // e.g. ':', '@' 
+  const dirChar = '<'; // `rtl`|`ltr`
+  const roleChar = '~'; // e.g. '~' or '@'
+  const valueChar = '@'; // e.g. '$', `=` or '@', for enumerated lists
+  const truishChar = '+'; // '+' or '?', i.e. `value`, `value=value`, `value=on`, `value=true` or `value=1`
+  const falsishChar = `-`; // '-' or '!', i.e. `value=''`, `value=null`, `value=off`, `value=false` or `value=0`
+  //const titleChar = '"'; // title value is a longer string, not a keyword, should be any of `"title"`, `'title'` and `(title)` as in links
+  //const styleChar = ''; // should be paired: `{css}`
+  //const urlChar = ''; // should be paired: `<url>`, mostly for <cite>
+  //const dataChar = ''; // for prefixed custom attributes, i.e. `data-…`
+  //const widthChar = '='; //
+  //const heightChar = '*'; // {=300 *100}
 
   const attrs = [];
   let key = '';
@@ -57,6 +69,49 @@ exports.getAttrs = function (str, start, options) {
     // {#id}
     if (char_ === idChar && key === '') {
       key = 'id';
+      parsingKey = false;
+      continue;
+    }
+    
+    // {:BCP47}
+    if (char_ === langChar && key === '') {
+      key = 'lang';
+      parsingKey = false;
+      continue;
+    }
+
+    // {~aria}
+    if (char_ === roleChar && key === '') {
+      key = 'role';
+      parsingKey = false;
+      continue;
+    }
+
+    // {@100%} or {@100%}
+    if (char_ === valueChar && key === '') {
+      key = 'value';
+      parsingKey = false;
+      continue;
+    }
+
+    // {+foo} or {?foo}, key == value
+    if (char_ === truishChar && key === '') {
+      key = value;
+      parsingKey = false;
+      continue;
+    }
+    
+    // {-foo} or {!foo}, empty value ''
+    if (char_ === falsishChar && key === '') {
+      key = value;
+      value = '';
+      parsingKey = false;
+      continue;
+    }
+    
+    // {<rtl}
+    if (char_ === dirChar && key === '') {
+      key = 'dir';
       parsingKey = false;
       continue;
     }
